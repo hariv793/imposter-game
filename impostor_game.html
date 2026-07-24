@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IMPOSTOR vs CIVILIAN - Word Deduction Game</title>
+  <meta name="description" content="A secret word social deduction party game for mobile and desktop.">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap');
+
+    :root {
+      --bg-dark: #0b0e14;
+      --bg-gradient: radial-gradient(circle at 50% 20%, #1a1f2c 0%, #0b0e14 80%);
+      --panel-bg: rgba(22, 27, 38, 0.75);
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --glass-glow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+
+      --accent-cyan: #00f3ff;
+      --accent-magenta: #ff007f;
+      --accent-gold: #ffd700;
+      --accent-green: #2ed573;
+      --accent-red: #ff4757;
+      
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      
+      --font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background: var(--bg-dark);
+      background-image: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before, body::after {
+      content: '';
+      position: absolute;
+      width: 350px;
+      height: 350px;
+      border-radius: 50%;
+      filter: blur(120px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before {
+      top: -100px;
+      left: -100px;
+      background: rgba(0, 243, 255, 0.15);
+    }
+    body::after {
+      bottom: -100px;
+      right: -100px;
+      background: rgba(255, 0, 127, 0.15);
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 720px;
+      padding: 20px;
+      z-index: 1;
+      position: relative;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      font-size: 2rem;
+      filter: drop-shadow(0 0 10px rgba(255, 0, 127, 0.5));
+    }
+
+    .logo-title {
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .audio-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--panel-border);
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: all 0.2s ease;
+    }
+    .audio-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: scale(1.05);
+    }
+
+    .game-screen {
+      display: none;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--glass-glow);
+      animation: fadeIn 0.35s ease forwards;
+    }
+
+    .game-screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .screen-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .screen-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-slider, .number-input, .select-input {
+      background: rgba(10, 14, 20, 0.8);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      color: var(--text-main);
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 1rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .badge-val {
+      background: linear-gradient(135deg, var(--accent-cyan), #0077ff);
+      color: #000;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 12px;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .player-names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 6px;
+      margin-top: 10px;
+    }
+
+    .player-input-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .player-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .player-name-input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      width: 100%;
+      outline: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent-magenta), #e056fd);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(255, 0, 127, 0.4);
+      transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-top: 10px;
+    }
+
+    .card-perspective {
+      perspective: 1000px;
+      margin: 20px 0;
+    }
+
+    .flip-card {
+      width: 100%;
+      min-height: 280px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+
+    .flip-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1px solid var(--panel-border);
+    }
+
+    .card-front {
+      background: linear-gradient(145deg, rgba(26, 31, 44, 0.9), rgba(15, 20, 30, 0.95));
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .player-avatar-large {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 14px;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .tap-hint {
+      margin-top: 16px;
+      color: var(--accent-cyan);
+      font-size: 0.9rem;
+      font-weight: 600;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    .card-back {
+      background: linear-gradient(145deg, #151b27, #0e121a);
+      transform: rotateY(180deg);
+    }
+
+    .role-tag {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+
+    .role-tag.civilian {
+      background: rgba(46, 213, 115, 0.2);
+      color: var(--accent-green);
+      border: 1px solid var(--accent-green);
+    }
+
+    .role-tag.impostor {
+      background: rgba(255, 71, 87, 0.2);
+      color: var(--accent-red);
+      border: 1px solid var(--accent-red);
+    }
+
+    .secret-box {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 16px 20px;
+      width: 100%;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .box-label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .box-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+    .box-value.highlight {
+      color: var(--accent-gold);
+    }
+
+    .category-pill {
+      font-size: 0.85rem;
+      color: var(--accent-cyan);
+      margin-bottom: 10px;
+    }
+
+    .secret-tip {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .discussion-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 14px 20px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+    }
+
+    .timer-box {
+      font-size: 2.2rem;
+      font-weight: 900;
+      font-family: monospace;
+      color: var(--accent-cyan);
+    }
+
+    .turn-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .turn-player-info {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .player-avatar-mini {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .turn-player-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .voting-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .voting-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .voting-card.selected {
+      border-color: var(--accent-red);
+      background: rgba(255, 71, 87, 0.15);
+    }
+
+    .elimination-card {
+      text-align: center;
+      padding: 30px;
+      border-radius: 20px;
+      margin-bottom: 24px;
+    }
+    .elimination-card.impostor-reveal {
+      background: rgba(255, 71, 87, 0.15);
+      border: 2px solid var(--accent-red);
+    }
+    .elimination-card.civilian-reveal {
+      background: rgba(46, 213, 115, 0.15);
+      border: 2px solid var(--accent-green);
+    }
+
+    .elim-avatar {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      margin: 0 auto 16px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: 800;
+    }
+
+    .victory-title {
+      font-size: 2rem;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .victory-title.civilian-win { color: var(--accent-green); }
+    .victory-title.impostor-win { color: var(--accent-red); }
+
+    .victory-secret {
+      background: rgba(255, 215, 0, 0.15);
+      border: 1px solid var(--accent-gold);
+      color: var(--accent-gold);
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 700;
+      margin: 16px 0 24px 0;
+    }
+
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 24px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .roster-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 10px 14px;
+      border-radius: 12px;
+    }
+
+    .roster-role {
+      margin-left: auto;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .text-danger {
+      color: var(--accent-red);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo-area">
+        <span class="logo-icon">👺</span>
+        <h1 class="logo-title">IMPOSTOR</h1>
+      </div>
+      <button id="btn-audio-toggle" class="audio-btn" title="Toggle Sound">
+        <span class="audio-icon">🔊</span>
+      </button>
+    </header>
+
+    <!-- SETUP SCREEN -->
+    <section id="screen-setup" class="game-screen active">
+      <h2 class="screen-title">🎮 Game Setup</h2>
+      <p class="screen-desc">Configure players, impostors count, and word deck.</p>
+
+      <div class="form-group">
+        <label class="form-label" for="players-count">Total Players (10 to 20):</label>
+        <div class="input-row">
+          <input type="range" id="players-count" class="range-slider" min="3" max="20" value="10">
+          <span class="badge-val" id="players-count-val">10</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="impostors-count">Impostors Count (1 to 10):</label>
+        <div class="input-row">
+          <input type="number" id="impostors-count" class="number-input" min="1" max="5" value="2">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="category-select">Word Pack Theme:</label>
+        <select id="category-select" class="select-input"></select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="timer-select">Discussion Round Timer:</label>
+        <select id="timer-select" class="select-input">
+          <option value="60">1 Minute (60s)</option>
+          <option value="90" selected>1.5 Minutes (90s)</option>
+          <option value="120">2 Minutes (120s)</option>
+          <option value="180">3 Minutes (180s)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Customize Player Names:</label>
+        <div id="player-names-grid" class="player-names-grid"></div>
+      </div>
+
+      <button id="btn-start-game" class="btn-primary">🔥 Start Game & Assign Roles</button>
+    </section>
+
+    <!-- REVEAL SCREEN -->
+    <section id="screen-reveal" class="game-screen">
+      <div class="reveal-header">
+        <h2 class="screen-title">🔒 Secret Role Reveal</h2>
+        <span id="reveal-progress" class="screen-desc">Player 1 of 10</span>
+      </div>
+
+      <div class="card-perspective">
+        <div id="reveal-card" class="flip-card">
+          <div class="card-face card-front">
+            <div id="card-player-avatar" class="player-avatar-large">P</div>
+            <h3 id="card-player-name" class="player-title">Player 1</h3>
+            <p id="card-front-title" class="screen-desc">Pass phone to player</p>
+            <div class="tap-hint">👆 TAP CARD TO REVEAL SECRET IDENTITY</div>
+          </div>
+          <div class="card-face card-back">
+            <div id="card-secret-content"></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-card-toggle" class="btn-secondary">🔄 Flip Secret Card</button>
+      <button id="btn-next-reveal" class="btn-primary" style="margin-top: 12px;">🔒 Hide Secret & Pass to Next Player</button>
+    </section>
+
+    <!-- DISCUSSION SCREEN -->
+    <section id="screen-discussion" class="game-screen">
+      <div class="discussion-header">
+        <div>
+          <h2 class="screen-title">🗣️ Clues & Discussion</h2>
+          <span id="discussion-category-title" class="screen-desc">Category</span>
+        </div>
+        <div id="timer-display" class="timer-box">01:30</div>
+      </div>
+
+      <div id="clue-turn-display"></div>
+
+      <button id="btn-next-clue-turn" class="btn-secondary">▶ Next Player's Clue Turn</button>
+      
+      <div class="input-row" style="margin-top: 12px;">
+        <button id="btn-pause-timer" class="btn-secondary">⏸ Pause Timer</button>
+        <button id="btn-start-vote-now" class="btn-primary">🗳️ Proceed to Voting</button>
+      </div>
+    </section>
+
+    <!-- VOTING SCREEN -->
+    <section id="screen-voting" class="game-screen">
+      <h2 class="screen-title">🗳️ Vote Out The Impostor!</h2>
+      <p class="screen-desc">Select the player who gave the most suspicious clue or acted like an Impostor.</p>
+      <div id="voting-players-grid" class="voting-grid"></div>
+      <button id="btn-confirm-vote" class="btn-primary" disabled>⚡ Confirm Vote & Eliminate</button>
+    </section>
+
+    <!-- ELIMINATION SCREEN -->
+    <section id="screen-elimination" class="game-screen">
+      <div id="elimination-result-box" class="elimination-card"></div>
+      <button id="btn-continue-after-elim" class="btn-primary">Proceed</button>
+    </section>
+
+    <!-- IMPOSTOR GUESS SCREEN -->
+    <section id="screen-guess" class="game-screen">
+      <h2 class="screen-title">🎯 Impostor's Last Stand!</h2>
+      <p class="screen-desc"><strong id="guess-impostor-name">Impostor</strong> was voted out! But they get 1 final chance to guess the secret word to steal victory for the Impostors!</p>
+
+      <div class="form-group" style="margin: 20px 0;">
+        <label class="form-label" for="guess-input">Enter exact Secret Word:</label>
+        <input type="text" id="guess-input" class="range-slider" placeholder="e.g. Pizza" style="padding: 14px;">
+        <div id="guess-feedback" class="text-danger"></div>
+      </div>
+
+      <button id="btn-submit-guess" class="btn-primary">🚀 Submit Secret Word Guess</button>
+    </section>
+
+    <!-- VICTORY SCREEN -->
+    <section id="screen-victory" class="game-screen">
+      <div id="victory-header" class="victory-title">🎉 CIVILIANS VICTORY!</div>
+      <p id="victory-message" class="screen-desc" style="text-align: center; font-size: 1.1rem;"></p>
+
+      <div id="victory-secret-word" class="victory-secret">Secret Word: ---</div>
+
+      <h3 style="margin-bottom: 10px;">Player Roles Recap:</h3>
+      <div id="victory-players-roster" class="roster-list"></div>
+
+      <button id="btn-play-again" class="btn-primary">🔄 Play Again with New Words</button>
+    </section>
+
+  </div>
+
+  <script>
+    // Embedded Word Dictionary
+    const WORD_CATEGORIES = [
+      {
+        id: 'food',
+        name: '🍔 Food & Dining',
+        words: [
+          { word: 'Pizza', hint: 'Popular Italian baked flatbread with toppings' },
+          { word: 'Sushi', hint: 'Japanese dish with seasoned rice and seafood' },
+          { word: 'Tacos', hint: 'Mexican street food served in shell or tortilla' },
+          { word: 'Burger', hint: 'Grilled patty served inside a sliced bun' },
+          { word: 'Pasta', hint: 'Italian staple made from wheat flour dough' },
+          { word: 'Ice Cream', hint: 'Frozen sweet dairy dessert in various flavors' },
+          { word: 'Ramen', hint: 'Japanese noodle soup served in rich broth' },
+          { word: 'Biryani', hint: 'Fragrant spiced rice dish with meat or veggies' }
+        ]
+      },
+      {
+        id: 'movies',
+        name: '🎬 Movies & Pop Culture',
+        words: [
+          { word: 'Titanic', hint: 'Epic disaster romance film set on a grand ship' },
+          { word: 'Avatar', hint: 'Sci-fi film set on the alien moon Pandora' },
+          { word: 'Batman', hint: 'Caped crusader vigilante protecting Gotham City' },
+          { word: 'Harry Potter', hint: 'Young wizard boy attending Hogwarts school' },
+          { word: 'Spider-Man', hint: 'Superhero who shoots webs and climbs walls' },
+          { word: 'Jurassic Park', hint: 'Theme park featuring cloned prehistoric dinosaurs' },
+          { word: 'Star Wars', hint: 'Space opera with Jedi, Sith, and lightsabers' }
+        ]
+      },
+      {
+        id: 'tech',
+        name: '💻 Tech & Digital',
+        words: [
+          { word: 'Smartphone', hint: 'Pocket touch-screen cellular computing device' },
+          { word: 'Drone', hint: 'Unmanned aerial vehicle with propellers' },
+          { word: 'Virtual Reality', hint: 'Immersive 3D simulated headset environment' },
+          { word: 'Bitcoin', hint: 'Decentralized digital cryptocurrency' },
+          { word: 'Wi-Fi', hint: 'Wireless high-speed network connectivity' },
+          { word: 'Robot', hint: 'Automated machine programmed for task execution' }
+        ]
+      },
+      {
+        id: 'places',
+        name: '🌍 World Landmarks & Cities',
+        words: [
+          { word: 'Eiffel Tower', hint: 'Wrought-iron lattice tower located in Paris' },
+          { word: 'Taj Mahal', hint: 'White marble mausoleum monument in India' },
+          { word: 'Statue of Liberty', hint: 'Colossal copper sculpture in New York Harbor' },
+          { word: 'Great Wall of China', hint: 'Ancient stone defense fortification spanning miles' },
+          { word: 'Pyramids of Giza', hint: 'Ancient Egyptian stone monuments' }
+        ]
+      },
+      {
+        id: 'animals',
+        name: '🦁 Animals & Nature',
+        words: [
+          { word: 'Lion', hint: 'Apex feline predator known as King of the Jungle' },
+          { word: 'Dolphin', hint: 'Highly intelligent aquatic marine mammal' },
+          { word: 'Elephant', hint: 'Largest land mammal with trunk and tusks' },
+          { word: 'Penguin', hint: 'Flightless Antarctic bird that swims expertly' },
+          { word: 'Panda', hint: 'Black and white bear that feeds on bamboo' }
+        ]
+      }
+    ];
+
+    function getRandomWordPair(categoryId) {
+      let category = (categoryId === 'random' || !categoryId) 
+        ? WORD_CATEGORIES[Math.floor(Math.random() * WORD_CATEGORIES.length)] 
+        : WORD_CATEGORIES.find(c => c.id === categoryId) || WORD_CATEGORIES[0];
+      const wordObj = category.words[Math.floor(Math.random() * category.words.length)];
+      return { categoryName: category.name, secretWord: wordObj.word, impostorHint: wordObj.hint };
+    }
+
+    // Audio Engine
+    class SoundManager {
+      constructor() { this.ctx = null; this.muted = false; }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      toggleMute() { this.muted = !this.muted; return this.muted; }
+      playClick() {
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.frequency.setValueAtTime(400, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.04);
+        gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.04);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.04);
+      }
+      playRevealCard() {
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + i * 0.06);
+          gain.gain.setValueAtTime(0.01, now + i * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.25);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.25);
+        });
+      }
+      playTick(isUrgent = false) {
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = isUrgent ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(isUrgent ? 880 : 440, now);
+        gain.gain.setValueAtTime(isUrgent ? 0.2 : 0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.05);
+      }
+      playEliminated() {
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.6);
+        gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.6);
+      }
+      playVictory() {
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+          gain.gain.setValueAtTime(0.15, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.6);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.12); osc.stop(now + idx * 0.12 + 0.6);
+        });
+      }
+      playBuzzer() {
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now);
+        gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.4);
+      }
+    }
+    const soundManager = new SoundManager();
+
+    // Game Core Logic
+    class ImpostorGame {
+      constructor() {
+        this.totalPlayers = 10;
+        this.impostorsCount = 2;
+        this.selectedCategory = 'random';
+        this.discussionTimeSeconds = 90;
+        this.players = [];
+        this.currentRevealIndex = 0;
+        this.currentClueTurnIndex = 0;
+        this.discussionTimer = null;
+        this.timeRemaining = 0;
+        this.currentWordData = null;
+        this.pendingEliminatedPlayer = null;
+        this.avatarColors = [
+          '#FF4757', '#2ED573', '#1E90FF', '#FFA502', '#9B59B6', 
+          '#FF6B81', '#70A1FF', '#7BED9F', '#ECCC68', '#FF7F50',
+          '#3742FA', '#00D2D3', '#FF9F1A', '#FF5252', '#05C46B',
+          '#D2DAE2', '#485460', '#EF5777', '#575FCF', '#4BC237'
+        ];
+
+        this.initDOM();
+        this.renderCategories();
+        this.updatePlayerNameInputs();
+        this.attachEvents();
+      }
+
+      initDOM() {
+        this.screens = {
+          setup: document.getElementById('screen-setup'),
+          reveal: document.getElementById('screen-reveal'),
+          discussion: document.getElementById('screen-discussion'),
+          voting: document.getElementById('screen-voting'),
+          elimination: document.getElementById('screen-elimination'),
+          guess: document.getElementById('screen-guess'),
+          victory: document.getElementById('screen-victory')
+        };
+        this.playersInput = document.getElementById('players-count');
+        this.impostorsInput = document.getElementById('impostors-count');
+        this.categorySelect = document.getElementById('category-select');
+        this.timerSelect = document.getElementById('timer-select');
+        this.playerListContainer = document.getElementById('player-names-grid');
+        this.btnStartGame = document.getElementById('btn-start-game');
+        this.btnAudioToggle = document.getElementById('btn-audio-toggle');
+      }
+
+      attachEvents() {
+        this.btnAudioToggle.addEventListener('click', () => {
+          const isMuted = soundManager.toggleMute();
+          this.btnAudioToggle.querySelector('.audio-icon').textContent = isMuted ? '🔇' : '🔊';
+        });
+
+        this.playersInput.addEventListener('input', (e) => {
+          let val = parseInt(e.target.value) || 10;
+          this.totalPlayers = val;
+          document.getElementById('players-count-val').textContent = val;
+          const maxImp = Math.min(10, Math.floor(this.totalPlayers / 2));
+          if (this.impostorsCount > maxImp) {
+            this.impostorsCount = maxImp;
+            this.impostorsInput.value = maxImp;
+          }
+          this.impostorsInput.max = maxImp;
+          this.updatePlayerNameInputs();
+        });
+
+        this.impostorsInput.addEventListener('input', (e) => {
+          let val = parseInt(e.target.value) || 1;
+          const maxImp = Math.min(10, Math.floor(this.totalPlayers / 2));
+          if (val > maxImp) val = maxImp;
+          this.impostorsCount = val;
+          e.target.value = val;
+        });
+
+        this.btnStartGame.addEventListener('click', () => { soundManager.playClick(); this.startNewGame(); });
+
+        document.getElementById('btn-card-toggle').addEventListener('click', () => {
+          soundManager.playRevealCard();
+          document.getElementById('reveal-card').classList.toggle('flipped');
+        });
+
+        document.getElementById('btn-next-reveal').addEventListener('click', () => {
+          soundManager.playClick();
+          document.getElementById('reveal-card').classList.remove('flipped');
+          setTimeout(() => {
+            this.currentRevealIndex++;
+            if (this.currentRevealIndex < this.players.length) {
+              this.renderRevealScreen();
+            } else {
+              this.switchScreen('discussion');
+              this.startDiscussionPhase();
+            }
+          }, 300);
+        });
+
+        document.getElementById('btn-next-clue-turn').addEventListener('click', () => {
+          soundManager.playClick();
+          this.currentClueTurnIndex++;
+          this.renderClueTurn();
+        });
+
+        document.getElementById('btn-pause-timer').addEventListener('click', (e) => {
+          soundManager.playClick();
+          if (this.discussionTimer) {
+            clearInterval(this.discussionTimer);
+            this.discussionTimer = null;
+            e.target.textContent = '▶ Resume';
+          } else {
+            this.runDiscussionTimer();
+            e.target.textContent = '⏸ Pause';
+          }
+        });
+
+        document.getElementById('btn-start-vote-now').addEventListener('click', () => {
+          soundManager.playClick();
+          if (this.discussionTimer) clearInterval(this.discussionTimer);
+          this.startVotingPhase();
+        });
+
+        document.getElementById('btn-submit-guess').addEventListener('click', () => { this.handleImpostorGuess(); });
+        document.getElementById('btn-play-again').addEventListener('click', () => { soundManager.playClick(); this.switchScreen('setup'); });
+      }
+
+      renderCategories() {
+        this.categorySelect.innerHTML = '<option value="random">🎲 Random Category</option>';
+        WORD_CATEGORIES.forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat.id; opt.textContent = cat.name;
+          this.categorySelect.appendChild(opt);
+        });
+      }
+
+      updatePlayerNameInputs() {
+        this.playerListContainer.innerHTML = '';
+        for (let i = 0; i < this.totalPlayers; i++) {
+          const field = document.createElement('div');
+          field.className = 'player-input-item';
+          const color = this.avatarColors[i % this.avatarColors.length];
+          field.innerHTML = `
+            <span class="player-badge" style="background-color: ${color}">${i + 1}</span>
+            <input type="text" class="player-name-input" value="Player ${i + 1}" placeholder="Player ${i + 1} Name">
+          `;
+          this.playerListContainer.appendChild(field);
+        }
+      }
+
+      switchScreen(screenName) {
+        Object.keys(this.screens).forEach(key => {
+          this.screens[key].classList.toggle('active', key === screenName);
+        });
+      }
+
+      startNewGame() {
+        this.totalPlayers = parseInt(this.playersInput.value) || 10;
+        const maxImp = Math.min(10, Math.floor(this.totalPlayers / 2));
+        this.impostorsCount = Math.min(maxImp, Math.max(1, parseInt(this.impostorsInput.value) || 1));
+        this.selectedCategory = this.categorySelect.value;
+        this.discussionTimeSeconds = parseInt(this.timerSelect.value) || 90;
+
+        this.currentWordData = getRandomWordPair(this.selectedCategory);
+        const nameInputs = document.querySelectorAll('.player-name-input');
+        const playerNames = [];
+        nameInputs.forEach((inp, idx) => { playerNames.push(inp.value.trim() || `Player ${idx + 1}`); });
+
+        this.players = playerNames.map((name, i) => ({
+          id: i, name: name, color: this.avatarColors[i % this.avatarColors.length],
+          isImpostor: false, isAlive: true, secretWord: this.currentWordData.secretWord, clue: this.currentWordData.impostorHint
+        }));
+
+        const impostorIndices = new Set();
+        while (impostorIndices.size < this.impostorsCount) {
+          impostorIndices.add(Math.floor(Math.random() * this.players.length));
+        }
+        impostorIndices.forEach(idx => { this.players[idx].isImpostor = true; });
+
+        this.currentRevealIndex = 0;
+        this.switchScreen('reveal');
+        this.renderRevealScreen();
+      }
+
+      renderRevealScreen() {
+        const player = this.players[this.currentRevealIndex];
+        document.getElementById('card-player-name').textContent = player.name;
+        document.getElementById('card-player-avatar').style.backgroundColor = player.color;
+        document.getElementById('card-player-avatar').textContent = player.name.charAt(0).toUpperCase();
+        document.getElementById('reveal-progress').textContent = `Player ${this.currentRevealIndex + 1} of ${this.players.length}`;
+
+        const secretContent = document.getElementById('card-secret-content');
+        if (player.isImpostor) {
+          secretContent.innerHTML = `
+            <div class="role-tag impostor">👹 YOU ARE AN IMPOSTOR</div>
+            <div class="secret-box">
+              <span class="box-label">Category Clue:</span>
+              <span class="box-value">${player.clue}</span>
+            </div>
+            <p class="secret-tip">⚠️ Listen to other players' clues, blend in, and fake your way to victory.</p>
+          `;
+        } else {
+          secretContent.innerHTML = `
+            <div class="role-tag civilian">😇 YOU ARE A CIVILIAN</div>
+            <div class="secret-box">
+              <span class="box-label">Secret Word:</span>
+              <span class="box-value highlight">${player.secretWord}</span>
+            </div>
+            <div class="category-pill">Category: ${this.currentWordData.categoryName}</div>
+            <p class="secret-tip">Give subtle clues related to this word without giving it away!</p>
+          `;
+        }
+
+        const nextBtn = document.getElementById('btn-next-reveal');
+        nextBtn.textContent = (this.currentRevealIndex === this.players.length - 1)
+          ? '🔥 Complete Secret Reveal & Start Discussion!'
+          : '🔒 Hide Secret & Pass to Next Player';
+      }
+
+      startDiscussionPhase() {
+        this.currentClueTurnIndex = 0;
+        this.clueOrder = [...this.players.filter(p => p.isAlive)];
+        for (let i = this.clueOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [this.clueOrder[i], this.clueOrder[j]] = [this.clueOrder[j], this.clueOrder[i]];
+        }
+        document.getElementById('discussion-category-title').textContent = `${this.currentWordData.categoryName}`;
+        this.renderClueTurn();
+        this.timeRemaining = this.discussionTimeSeconds;
+        this.runDiscussionTimer();
+      }
+
+      renderClueTurn() {
+        const turnContainer = document.getElementById('clue-turn-display');
+        if (this.currentClueTurnIndex < this.clueOrder.length) {
+          const p = this.clueOrder[this.currentClueTurnIndex];
+          turnContainer.innerHTML = `
+            <div class="turn-card">
+              <span class="box-label">Current Turn to Speak:</span>
+              <div class="turn-player-info">
+                <span class="player-avatar-mini" style="background-color: ${p.color}">${p.name.charAt(0)}</span>
+                <span class="turn-player-name">${p.name}</span>
+              </div>
+              <p class="secret-tip">Give a 1-word or short clue related to your word/clue!</p>
+            </div>
+          `;
+        } else {
+          turnContainer.innerHTML = `
+            <div class="turn-card">
+              <span class="turn-player-name">All players have spoken!</span>
+              <p class="secret-tip">Debate who sounds suspicious and catch the Impostors.</p>
+            </div>
+          `;
+        }
+      }
+
+      runDiscussionTimer() {
+        if (this.discussionTimer) clearInterval(this.discussionTimer);
+        const timerDisplay = document.getElementById('timer-display');
+        const updateText = () => {
+          const mins = Math.floor(this.timeRemaining / 60), secs = this.timeRemaining % 60;
+          timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+          if (this.timeRemaining <= 10 && this.timeRemaining > 0) soundManager.playTick(true);
+        };
+        updateText();
+        this.discussionTimer = setInterval(() => {
+          this.timeRemaining--; updateText();
+          if (this.timeRemaining <= 0) {
+            clearInterval(this.discussionTimer); this.discussionTimer = null;
+            soundManager.playBuzzer();
+            setTimeout(() => this.startVotingPhase(), 1000);
+          }
+        }, 1000);
+      }
+
+      startVotingPhase() {
+        this.switchScreen('voting');
+        const grid = document.getElementById('voting-players-grid');
+        grid.innerHTML = '';
+        this.selectedVotedPlayerId = null;
+
+        this.players.filter(p => p.isAlive).forEach(player => {
+          const card = document.createElement('div');
+          card.className = 'voting-card';
+          card.innerHTML = `
+            <div class="player-avatar-mini" style="background-color: ${player.color}">${player.name.charAt(0)}</div>
+            <div class="voting-name">${player.name}</div>
+          `;
+          card.addEventListener('click', () => {
+            soundManager.playClick();
+            document.querySelectorAll('.voting-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            this.selectedVotedPlayerId = player.id;
+            document.getElementById('btn-confirm-vote').disabled = false;
+          });
+          grid.appendChild(card);
+        });
+
+        const confirmBtn = document.getElementById('btn-confirm-vote');
+        confirmBtn.disabled = true;
+        confirmBtn.onclick = () => {
+          if (this.selectedVotedPlayerId !== null) {
+            soundManager.playClick();
+            this.processElimination(this.selectedVotedPlayerId);
+          }
+        };
+      }
+
+      processElimination(votedPlayerId) {
+        const eliminated = this.players.find(p => p.id === votedPlayerId);
+        eliminated.isAlive = false;
+        this.pendingEliminatedPlayer = eliminated;
+        soundManager.playEliminated();
+        this.switchScreen('elimination');
+
+        const box = document.getElementById('elimination-result-box');
+        if (eliminated.isImpostor) {
+          box.className = 'elimination-card impostor-reveal';
+          box.innerHTML = `
+            <div class="elim-avatar" style="background-color: ${eliminated.color}">${eliminated.name.charAt(0)}</div>
+            <h2>${eliminated.name} WAS AN IMPOSTOR! 👹</h2>
+            <p>The Civilians caught a traitor!</p>
+          `;
+        } else {
+          box.className = 'elimination-card civilian-reveal';
+          box.innerHTML = `
+            <div class="elim-avatar" style="background-color: ${eliminated.color}">${eliminated.name.charAt(0)}</div>
+            <h2>${eliminated.name} WAS A CIVILIAN! 😇</h2>
+            <p>An innocent player was eliminated!</p>
+          `;
+        }
+
+        document.getElementById('btn-continue-after-elim').onclick = () => {
+          soundManager.playClick();
+          if (eliminated.isImpostor) {
+            this.showImpostorGuessScreen(eliminated);
+          } else {
+            this.checkWinConditions();
+          }
+        };
+      }
+
+      showImpostorGuessScreen(impostorPlayer) {
+        this.switchScreen('guess');
+        document.getElementById('guess-impostor-name').textContent = impostorPlayer.name;
+        document.getElementById('guess-input').value = '';
+        document.getElementById('guess-feedback').textContent = '';
+      }
+
+      handleImpostorGuess() {
+        const guessInput = document.getElementById('guess-input').value.trim();
+        if (!guessInput) return;
+        soundManager.playClick();
+        const cleanGuess = guessInput.toLowerCase();
+        const cleanSecret = this.currentWordData.secretWord.toLowerCase();
+
+        if (cleanGuess === cleanSecret || (cleanSecret.includes(cleanGuess) && cleanGuess.length >= 3)) {
+          this.winnerTeam = 'impostors';
+          this.victoryReason = `👹 ${this.pendingEliminatedPlayer.name} correctly guessed the secret word ("${this.currentWordData.secretWord}") and stole victory!`;
+          this.showVictoryScreen();
+        } else {
+          document.getElementById('guess-feedback').textContent = `❌ Wrong guess! The word was not "${guessInput}".`;
+          setTimeout(() => this.checkWinConditions(), 1500);
+        }
+      }
+
+      checkWinConditions() {
+        const aliveImp = this.players.filter(p => p.isAlive && p.isImpostor);
+        const aliveCiv = this.players.filter(p => p.isAlive && !p.isImpostor);
+
+        if (aliveImp.length === 0) {
+          this.winnerTeam = 'civilians';
+          this.victoryReason = '😇 All Impostors have been eliminated! Civilians win!';
+          this.showVictoryScreen();
+        } else if (aliveImp.length >= aliveCiv.length) {
+          this.winnerTeam = 'impostors';
+          this.victoryReason = `👹 Impostors equal or outnumber Civilians (${aliveImp.length} vs ${aliveCiv.length})! Impostors take control!`;
+          this.showVictoryScreen();
+        } else {
+          this.startDiscussionPhase();
+          this.switchScreen('discussion');
+        }
+      }
+
+      showVictoryScreen() {
+        soundManager.playVictory();
+        this.switchScreen('victory');
+
+        const header = document.getElementById('victory-header');
+        if (this.winnerTeam === 'civilians') {
+          header.textContent = '🎉 CIVILIANS VICTORY! 😇';
+          header.className = 'victory-title civilian-win';
+        } else {
+          header.textContent = '👹 IMPOSTORS VICTORY! 🏆';
+          header.className = 'victory-title impostor-win';
+        }
+
+        document.getElementById('victory-message').textContent = this.victoryReason;
+        document.getElementById('victory-secret-word').textContent = `Secret Word: ${this.currentWordData.secretWord}`;
+
+        const roster = document.getElementById('victory-players-roster');
+        roster.innerHTML = '';
+        this.players.forEach(p => {
+          const item = document.createElement('div');
+          item.className = 'roster-item';
+          item.innerHTML = `
+            <span class="player-avatar-mini" style="background-color: ${p.color}">${p.name.charAt(0)}</span>
+            <span class="roster-name">${p.name}</span>
+            <span class="roster-role">${p.isImpostor ? '👹 Impostor' : '😇 Civilian'}</span>
+          `;
+          roster.appendChild(item);
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { window.gameApp = new ImpostorGame(); });
+  </script>
+</body>
+</html>

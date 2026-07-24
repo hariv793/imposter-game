@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0D1B" />
+  <title>IMPOSTER | Secret Word Party Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- App Container -->
+  <div id="app" class="app-wrapper">
+
+    <!-- Header Bar -->
+    <header class="top-nav">
+      <div class="brand">
+        <span class="brand-icon">🕵️</span>
+        <span class="brand-name">IMPOSTER</span>
+      </div>
+      <div class="nav-controls">
+        <button id="btn-sound-toggle" class="icon-btn" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-rules" class="icon-btn" aria-label="How to play">❓</button>
+      </div>
+    </header>
+
+    <!-- MAIN VIEWS CONTAINER -->
+    <main class="view-container">
+
+      <!-- ================= 1. HOME SCREEN ================= -->
+      <section id="screen-home" class="screen active">
+        <div class="hero-card">
+          <div class="badge glow-pulse">MOBILE PASS & PLAY</div>
+          <h1 class="hero-title">IMPOSTER <span class="gradient-text">SECRET WORD</span></h1>
+          <p class="hero-desc">Find the imposter among you before 3 discussion rounds are up!</p>
+          <div class="hero-illustration">
+            <div class="avatar-ring">
+              <span class="role-emoji civilian">👨‍🚀</span>
+              <span class="role-emoji civilian">🏻‍♀️</span>
+              <span class="role-emoji imposter">🕵️‍♂️</span>
+              <span class="role-emoji civilian">👨‍🍳</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button id="btn-start-game" class="btn btn-primary btn-lg glow-btn">
+            <span class="btn-text">NEW GAME</span>
+            <span class="btn-icon">⚡</span>
+          </button>
+          <button id="btn-quick-play" class="btn btn-secondary">
+            <span>⚡ QUICK PLAY (4 Players, 1 Imposter)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 2. GAME SETUP SCREEN ================= -->
+      <section id="screen-setup" class="screen">
+        <div class="screen-header">
+          <h2>GAME SETUP</h2>
+          <p>Customize players, imposters & categories</p>
+        </div>
+
+        <!-- Players List Card -->
+        <div class="card setup-card">
+          <div class="card-header">
+            <h3>👥 PLAYERS (<span id="player-count-badge">4</span>)</h3>
+            <span class="sub-text">Min 3 players required</span>
+          </div>
+
+          <div class="add-player-form">
+            <input type="text" id="input-player-name" placeholder="Enter player name..." maxlength="14" autocomplete="off" />
+            <button id="btn-add-player" class="btn btn-accent">+</button>
+          </div>
+
+          <ul id="player-list" class="player-chips-grid">
+            <!-- Dynamically populated -->
+          </ul>
+        </div>
+
+        <!-- Imposter Count Selector (1 to 5 Max) -->
+        <div class="card setup-card">
+          <div class="card-header">
+            <h3>🕵️ IMPOSTER COUNT</h3>
+            <span class="imposter-badge-value" id="imposter-count-display">1 Imposter</span>
+          </div>
+          <div class="slider-wrapper">
+            <input type="range" id="slider-imposters" min="1" max="5" value="1" step="1" />
+            <div class="slider-ticks">
+              <span>1</span>
+              <span>2</span>
+              <span>3</span>
+              <span>4</span>
+              <span>5</span>
+            </div>
+          </div>
+          <p id="imposter-validation-msg" class="info-note">Max 5 imposters (must be less than total players).</p>
+        </div>
+
+        <!-- Category Selector -->
+        <div class="card setup-card">
+          <div class="card-header">
+            <h3>🎯 WORD CATEGORY</h3>
+          </div>
+          <div id="category-selector" class="category-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="action-stack sticky-bottom">
+          <button id="btn-begin-game" class="btn btn-primary btn-lg glow-btn">
+            <span>START GAME</span> 🚀
+          </button>
+          <button id="btn-setup-back" class="btn btn-ghost">Back to Home</button>
+        </div>
+      </section>
+
+      <!-- ================= 3. PASS & REVEAL CARD SCREEN ================= -->
+      <section id="screen-pass-card" class="screen">
+        <div class="pass-wrapper">
+          <div class="turn-prompt">
+            <span class="phone-icon-anim">📱</span>
+            <p class="pass-instruction">HAND PHONE TO</p>
+            <h2 id="current-pass-player-name" class="player-spotlight-name">PLAYER 1</h2>
+            <p class="secret-warning">🔒 Keep screen hidden from other players!</p>
+          </div>
+
+          <!-- Secret Reveal Card -->
+          <div id="secret-card-container" class="secret-card-box">
+            <!-- Hidden State (Hold to view) -->
+            <div id="card-state-hidden" class="card-face face-hidden">
+              <div class="fingerprint-scan">
+                <div class="scan-ring"></div>
+                <span class="finger-emoji">👆</span>
+              </div>
+              <h3>HOLD TO REVEAL</h3>
+              <p>Press and hold to view your secret role & word</p>
+            </div>
+
+            <!-- Revealed State -->
+            <div id="card-state-shown" class="card-face face-revealed hidden">
+              <div id="role-banner" class="role-banner">
+                <span id="role-badge-emoji" class="role-badge-emoji">👨‍🚀</span>
+                <span id="role-badge-title" class="role-badge-title">CIVILIAN</span>
+              </div>
+
+              <div class="word-display-box">
+                <span class="label">YOUR SECRET WORD:</span>
+                <h1 id="revealed-secret-word" class="secret-word-highlight">SUSHI</h1>
+                <p id="revealed-sub-hint" class="secret-sub-hint">Category: Food & Drinks</p>
+              </div>
+
+              <div class="reveal-instructions">
+                <p id="role-tip">Give a single word or subtle clue related to your word without giving it away!</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Next Action Button -->
+          <button id="btn-next-secret-player" class="btn btn-primary btn-lg hidden">
+            <span id="btn-next-secret-text">NEXT PLAYER</span> ➔
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 4. DISCUSSION ROUND SCREEN ================= -->
+      <section id="screen-discussion" class="screen">
+        <div class="discussion-header">
+          <div class="round-badge">
+            ROUND <span id="current-round-num">1</span> OF 3
+          </div>
+          <h2>WORD DISCUSSION</h2>
+          <p>Each player states 1 subtle clue in turn!</p>
+        </div>
+
+        <!-- Speaker Spotlight Card -->
+        <div class="card speaker-card">
+          <div class="card-tag">NOW SPEAKING</div>
+          <h1 id="active-speaker-name" class="speaker-name">ALICE</h1>
+          <p class="speaker-tip">State your word-related clue out loud to the group!</p>
+          
+          <div class="discussion-actions">
+            <button id="btn-next-speaker" class="btn btn-accent btn-md">
+              NEXT SPEAKER ➔
+            </button>
+          </div>
+        </div>
+
+        <!-- Progressive Imposter Clue Box (Unlocked post-round) -->
+        <div class="card clue-box">
+          <div class="clue-box-header">
+            <h3>💡 IMPOSTER PROGRESSIVE HINTS</h3>
+            <span id="hint-unlock-status" class="hint-tag">Round 1 Unlocked</span>
+          </div>
+          <div id="progressive-clues-list" class="clues-stack">
+            <!-- Unlocked clue items appear here -->
+          </div>
+        </div>
+
+        <!-- Order Checklist -->
+        <div class="card player-turn-checklist">
+          <h3>📋 DISCUSSION ORDER</h3>
+          <ul id="discussion-player-list" class="discussion-list">
+            <!-- Dynamically rendered checklist -->
+          </ul>
+        </div>
+
+        <div class="action-stack sticky-bottom">
+          <button id="btn-proceed-to-vote" class="btn btn-primary btn-lg glow-btn">
+            <span>PROCEED TO VOTING</span> 🗳️
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 5. VOTING SCREEN ================= -->
+      <section id="screen-voting" class="screen">
+        <div class="screen-header">
+          <div class="round-badge">ROUND <span id="voting-round-num">1</span> VOTING</div>
+          <h2>WHO IS THE IMPOSTER?</h2>
+          <p>Tap a player to register votes from discussion!</p>
+        </div>
+
+        <div id="voting-grid" class="voting-grid">
+          <!-- Dynamic player voting tiles -->
+        </div>
+
+        <!-- Voting Summary Card -->
+        <div class="card vote-summary-card">
+          <h3>📊 VOTE TALLY</h3>
+          <div id="vote-results-list" class="vote-tally-list">
+            <!-- Dynamic tally bars -->
+          </div>
+        </div>
+
+        <div class="action-stack sticky-bottom">
+          <button id="btn-confirm-vote-round" class="btn btn-primary btn-lg glow-btn">
+            <span id="btn-vote-action-text">CONTINUE TO ROUND 2</span> ➔
+          </button>
+          <button id="btn-early-reveal" class="btn btn-ghost danger-text">
+            ⚠️ Reveal Imposter Now
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 6. GRAND IMPOSTER REVEAL SCREEN ================= -->
+      <section id="screen-reveal" class="screen">
+        <div class="reveal-hero card glow-box">
+          <div id="winner-banner-badge" class="winner-badge">CIVILIANS VICTORY! 🎉</div>
+          <h1 id="reveal-title" class="reveal-title">IMPOSTER EXPOSED</h1>
+          
+          <!-- Secret Word Box -->
+          <div class="reveal-word-card">
+            <span class="label">THE SECRET WORD WAS</span>
+            <h1 id="final-secret-word" class="final-word-text">SUSHI</h1>
+            <p id="final-word-category" class="final-category-text">Category: Food & Drinks</p>
+          </div>
+
+          <!-- Imposters Unveiled Card -->
+          <div class="imposter-unveil-box">
+            <h3>🕵️ THE IMPOSTER(S) WERE</h3>
+            <div id="imposters-reveal-list" class="imposters-grid">
+              <!-- Dynamically populated imposter avatars -->
+            </div>
+          </div>
+
+          <!-- Game Stats -->
+          <div class="game-stats-box">
+            <div class="stat-item">
+              <span class="stat-num" id="stat-total-rounds">3</span>
+              <span class="stat-label">Rounds Completed</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-num" id="stat-most-voted">-</span>
+              <span class="stat-label">Most Voted</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-stack sticky-bottom">
+          <button id="btn-play-again" class="btn btn-primary btn-lg glow-btn">
+            <span>PLAY AGAIN (NEW WORD)</span> 🔄
+          </button>
+          <button id="btn-rematch-same" class="btn btn-secondary">
+            <span>RE-PLAY WITH SAME PLAYERS</span> 👥
+          </button>
+          <button id="btn-home-return" class="btn btn-ghost">
+            <span>Return to Home</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ================= HOW TO PLAY MODAL ================= -->
+    <div id="modal-rules" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>📖 HOW TO PLAY</h3>
+          <button id="btn-close-rules" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="rule-step">
+            <span class="step-num">1</span>
+            <div>
+              <h4>Roles & Secret Word</h4>
+              <p>Civilians see the secret word. Imposters get NO word, but receive category context and progressive clues!</p>
+            </div>
+          </div>
+          <div class="rule-step">
+            <span class="step-num">2</span>
+            <div>
+              <h4>Pass & View Privately</h4>
+              <p>Pass the phone to each player. Tap & hold to see your role secretly, then pass to the next player.</p>
+            </div>
+          </div>
+          <div class="rule-step">
+            <span class="step-num">3</span>
+            <div>
+              <h4>3 Word-Related Rounds</h4>
+              <p>Take turns saying 1 word or phrase related to the secret word. Imposters listen carefully to guess the word and blend in!</p>
+            </div>
+          </div>
+          <div class="rule-step">
+            <span class="step-num">4</span>
+            <div>
+              <h4>Progressive Clues & Voting</h4>
+              <p>After each round, imposters unlock hints. Vote for suspects after each round. Reveal all imposters after Round 3!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Audio elements & Scripts -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
